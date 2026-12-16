@@ -96,6 +96,13 @@
             text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
         }
     </style>
+    <!-- PWA Manifest & Theme Color -->
+    <meta name="theme-color" content="#0d263d">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SAMU 192 Sousa">
+    <link id="pwa-manifest-link" rel="manifest" href="data:application/manifest+json,%7B%7D">
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-samu-orange selection:text-white transition-colors duration-200">
 
@@ -313,6 +320,12 @@
                     <div id="live-clock" class="font-mono text-sm font-bold text-slate-900 dark:text-white tracking-wider">00:00:00</div>
                     <div id="live-date" class="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider">---</div>
                 </div>
+
+                <!-- Install PWA Button -->
+                <button type="button" id="btn-install-pwa" onclick="triggerPwaInstall()" title="Instalar Aplicativo" class="hidden p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500/50 transition text-xs font-bold flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden md:inline">Instalar App</span>
+                </button>
 
                 <!-- Logout Button -->
                 <button type="button" onclick="logoutOperator()" title="Sair do Turno" class="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 hover:bg-red-600 text-red-700 dark:text-red-300 hover:text-white border border-red-200 dark:border-red-800/60 transition text-xs font-bold flex items-center gap-1.5">
@@ -1183,7 +1196,7 @@
         const memoryFallback = {};
         function readRawStorage(key) {
             try {
-                return window.readRawStorage(key);
+                return window.localStorage.getItem(key);
             } catch {
                 return Object.prototype.hasOwnProperty.call(memoryFallback, key) ? memoryFallback[key] : null;
             }
@@ -2526,9 +2539,103 @@
         }
 
         /* =====================================================================
+           PWA (MANIFEST DINÂMICO + SERVICE WORKER + BOTÃO INSTALAR)
+        ===================================================================== */
+        let deferredPwaPrompt = null;
+
+        function setupPwaSupport() {
+            try {
+                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><circle cx="120" cy="120" r="114" fill="#0d263d" stroke="#f59e0b" stroke-width="8"/><g fill="#dc2626" transform="translate(120,120)"><rect x="-14" y="-64" width="28" height="128" rx="6"/><rect x="-14" y="-64" width="28" height="128" rx="6" transform="rotate(60)"/><rect x="-14" y="-64" width="28" height="128" rx="6" transform="rotate(120)"/></g><text x="120" y="205" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="28">192</text></svg>`;
+                const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
+
+                const manifestObj = {
+                    name: 'Central de Regulação Samu Regional Sousa-PB',
+                    short_name: 'SAMU 192 Sousa',
+                    description: 'Sistema de Registro de Ocorrências - Padrão e-SUS SAMU 192 / DATASUS',
+                    start_url: './',
+                    scope: './',
+                    display: 'standalone',
+                    orientation: 'any',
+                    background_color: '#091c2e',
+                    theme_color: '#0d263d',
+                    icons: [
+                        { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                        { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.getElementById('pwa-manifest-link');
+                if (manifestLink) manifestLink.setAttribute('href', manifestUrl);
+
+                if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+                    const swCode = `
+                        const CACHE_NAME = 'samu-sousa-pwa-v1';
+                        self.addEventListener('install', (event) => {
+                            self.skipWaiting();
+                            event.waitUntil(
+                                caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+                            );
+                        });
+                        self.addEventListener('activate', (event) => {
+                            event.waitUntil(
+                                caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+                            );
+                            self.clients.claim();
+                        });
+                        self.addEventListener('fetch', (event) => {
+                            if (event.request.method !== 'GET') return;
+                            event.respondWith(
+                                fetch(event.request).then((res) => {
+                                    const copy = res.clone();
+                                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                                    return res;
+                                }).catch(() => caches.match(event.request).then((cached) => cached || caches.match('./')))
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl, { scope: './' }).catch(() => {});
+                }
+            } catch {
+                // Ignore restricted PWA environments
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+            const btn = document.getElementById('btn-install-pwa');
+            if (btn) btn.classList.remove('hidden');
+        });
+
+        async function triggerPwaInstall() {
+            if (!deferredPwaPrompt) {
+                showToast('Instalar Aplicativo', 'No navegador, use o menu do aparelho em "Adicionar à tela inicial" ou "Instalar aplicativo".', 'blue');
+                return;
+            }
+            deferredPwaPrompt.prompt();
+            const choice = await deferredPwaPrompt.userChoice;
+            deferredPwaPrompt = null;
+            if (choice && choice.outcome === 'accepted') {
+                document.getElementById('btn-install-pwa').classList.add('hidden');
+                showToast('Aplicativo Instalado', 'SAMU 192 Sousa adicionado ao aparelho.', 'green');
+            }
+        }
+
+        window.addEventListener('appinstalled', () => {
+            deferredPwaPrompt = null;
+            const btn = document.getElementById('btn-install-pwa');
+            if (btn) btn.classList.add('hidden');
+        });
+
+        /* =====================================================================
            10. INITIALIZATION
         ===================================================================== */
         window.onload = function () {
+            setupPwaSupport();
             const savedTheme = readRawStorage(STORAGE_KEYS.THEME) || 'dark';
             applyTheme(savedTheme);
             renderEmblems();
