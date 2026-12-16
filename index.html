@@ -102,7 +102,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SAMU 192 Sousa">
-    <link id="pwa-manifest-link" rel="manifest" href="data:application/manifest+json,%7B%7D">
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="./samu-logo.png">
+    <link id="pwa-manifest-link" rel="manifest" href="./manifest.json">
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-samu-orange selection:text-white transition-colors duration-200">
 
@@ -321,8 +322,14 @@
                     <div id="live-date" class="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider">---</div>
                 </div>
 
-                <!-- Install PWA Button -->
-                <button type="button" id="btn-install-pwa" onclick="triggerPwaInstall()" title="Instalar Aplicativo" class="hidden p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500/50 transition text-xs font-bold flex items-center gap-1.5 shadow">
+                <!-- Sync Status Indicator -->
+                <button type="button" id="btn-sync-status" onclick="forceSyncNow()" title="Sincronização em tempo real entre TARM, Médico e Rádio Operador" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition text-xs font-semibold flex items-center gap-1.5">
+                    <i id="sync-status-icon" class="fa-solid fa-arrows-rotate text-emerald-600 dark:text-emerald-400"></i>
+                    <span class="hidden xl:inline" id="sync-status-label">Sync Local/Canal</span>
+                </button>
+
+                <!-- Install PWA Button (Always accessible for Android/iOS/Desktop) -->
+                <button type="button" id="btn-install-pwa" onclick="triggerPwaInstall()" title="Instalar Aplicativo SAMU 192 Sousa" class="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500/50 transition text-xs font-bold flex items-center gap-1.5 shadow">
                     <i class="fa-solid fa-download"></i>
                     <span class="hidden md:inline">Instalar App</span>
                 </button>
@@ -392,10 +399,16 @@
                             <p class="text-xs text-slate-500 dark:text-slate-400">Central de Regulação Samu Regional Sousa-PB • Registro inicial TARM</p>
                         </div>
                     </div>
-                    <button type="button" onclick="fillMockCall()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-amber-700 dark:text-amber-400 border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-semibold">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span>Simular Ligação</span>
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="clearTarmDraft(true)" title="Limpar apenas os campos preenchidos desta ocorrência em aberto" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-semibold">
+                            <i class="fa-solid fa-eraser text-samu-orange"></i>
+                            <span>Limpar Rascunho</span>
+                        </button>
+                        <button type="button" onclick="fillMockCall()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-amber-700 dark:text-amber-400 border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-semibold">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Simular Ligação</span>
+                        </button>
+                    </div>
                 </div>
 
                 <form id="form-tarm" onsubmit="handleCreateOccurrence(event)" class="space-y-4">
@@ -703,14 +716,7 @@
 
                         <div id="med-destino-wrapper">
                             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Unidade de Destino Pactuada (Rede Regional)</label>
-                            <select id="med-destino" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-samu-orange rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white outline-none">
-                                <option value="Hospital Regional de Sousa (HRS)">Hospital Regional de Sousa (HRS)</option>
-                                <option value="UPA 24h de Sousa">UPA 24h de Sousa</option>
-                                <option value="Maternidade / Bloco Obstétrico HRS">Maternidade / Bloco Obstétrico HRS</option>
-                                <option value="CAPS / Rede de Atenção Psicossocial">CAPS / Rede de Atenção Psicossocial</option>
-                                <option value="Unidade Mista Local (Município Origem)">Unidade Mista Local (Município de Origem)</option>
-                                <option value="Hospital Regional de Cajazeiras (Alta Complex.)">Hospital Regional de Cajazeiras (Alta Complex.)</option>
-                            </select>
+                            <select id="med-destino" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-samu-orange rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white outline-none"></select>
                         </div>
                     </div>
 
@@ -908,8 +914,16 @@
                         <span>Profissionais (TARM / Médico / Rádio / ADM)</span>
                     </button>
                     <button type="button" id="subtab-bases-btn" onclick="switchAdmSubtab('bases')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center gap-2">
-                        <i class="fa-solid fa-hospital"></i>
+                        <i class="fa-solid fa-truck-medical"></i>
                         <span>Bases Descentralizadas & CNES Automático</span>
+                    </button>
+                    <button type="button" id="subtab-regional-btn" onclick="switchAdmSubtab('regional')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center gap-2">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                        <span>Municípios & Locais de Destino</span>
+                    </button>
+                    <button type="button" id="subtab-sync-btn" onclick="switchAdmSubtab('sync')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>Sincronização (Celular ↔ PC)</span>
                     </button>
                 </div>
 
@@ -1085,6 +1099,117 @@
                     <div id="bases-management-list" class="space-y-3 max-h-[580px] overflow-y-auto pr-1"></div>
                 </div>
             </div>
+
+            <!-- SUB-TAB: MUNICÍPIOS (REGIONAL SOUSA) & LOCAIS DE DESTINO -->
+            <div id="adm-regional-panel" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: Add Municipality to Regional Sousa -->
+                <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+                    <div class="border-b border-slate-200 dark:border-slate-800 pb-3">
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-city text-samu-orange"></i>
+                            <span>Municípios Atendidos (Regional de Sousa)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Inclua cidades atendidas pela Regional mesmo sem base descentralizada própria</p>
+                    </div>
+
+                    <form id="form-municipality" onsubmit="handleAddMunicipality(event)" class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" id="adm-mun-name" required placeholder="Ex: Marizópolis, Vieirópolis, Bernardino Batista..." class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white outline-none">
+                        <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 px-2 select-none">
+                            <input type="checkbox" id="adm-mun-descentralizada" class="rounded border-slate-400">
+                            <span>Base desc.</span>
+                        </label>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Adicionar</span>
+                        </button>
+                    </form>
+
+                    <div id="adm-municipalities-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Right: Add Destination Locations -->
+                <div class="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+                    <div class="border-b border-slate-200 dark:border-slate-800 pb-3">
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-hospital text-blue-500"></i>
+                            <span>Locais de Destino (Hospitais, UPA, Maternidade...)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Cadastre novos destinos para aparecerem na Regulação Médica</p>
+                    </div>
+
+                    <form id="form-destination" onsubmit="handleAddDestination(event)" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nome do Local <span class="text-red-500">*</span></label>
+                                <input type="text" id="adm-dest-name" required placeholder="Ex: Hospital Regional de Sousa" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Município <span class="text-red-500">*</span></label>
+                                <select id="adm-dest-mun" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none"></select>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <select id="adm-dest-type" class="bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none">
+                                <option value="Hospital Regional / Geral">Hospital Regional / Geral</option>
+                                <option value="UPA 24h">UPA 24h</option>
+                                <option value="Maternidade">Maternidade</option>
+                                <option value="CAPS / RAPS">CAPS / RAPS</option>
+                                <option value="Unidade Mista / PSF">Unidade Mista / PSF</option>
+                                <option value="Outro Destino">Outro Destino</option>
+                            </select>
+                            <button type="submit" class="sm:ml-auto px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-hospital-user"></i>
+                                <span>Cadastrar Destino</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="adm-destinations-list" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <!-- SUB-TAB: SINCRONIZAÇÃO ENTRE DISPOSITIVOS (CELULAR TARM -> MÉDICO PC -> RÁDIO) -->
+            <div id="adm-sync-panel" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-cloud-arrow-up text-emerald-500"></i>
+                            <span>Camada de Sincronização (TARM ↔ Médico Regulador ↔ Rádio Operador)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Configure uma URL de backend/webhook compartilhado ou sala/chave de sincronização para que registros feitos no celular apareçam no computador do médico e do rádio operador</p>
+                    </div>
+                    <button type="button" onclick="forceSyncNow()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        <span>Sincronizar Agora</span>
+                    </button>
+                </div>
+
+                <form id="form-sync-config" onsubmit="handleSaveSyncConfig(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Modo de Sincronização</label>
+                        <select id="sync-mode" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none">
+                            <option value="auto">Automático (API Remota se configurada + Canal/Local)</option>
+                            <option value="remote">Apenas API / Servidor Compartilhado</option>
+                            <option value="local">Local + BroadcastChannel (Mesmo navegador/dispositivo)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">URL do Endpoint / Backend (GET & POST JSON)</label>
+                        <input type="url" id="sync-endpoint-url" placeholder="https://seu-servidor.com/api/samu-sync" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white font-mono outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Código da Central / Sala (Header X-SAMU-Room)</label>
+                        <input type="text" id="sync-room-code" placeholder="SAMU-SOUSA-192" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white font-mono outline-none">
+                    </div>
+                    <div class="md:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <span id="sync-last-info" class="text-xs font-mono text-slate-500 dark:text-slate-400">Última sincronização: nunca</span>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-samu-orange hover:bg-orange-500 text-white text-xs font-bold transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Salvar Configuração de Sincronização</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
         </section>
 
     </main>
@@ -1118,6 +1243,44 @@
         </div>
     </div>
 
+    <!-- SUPPORT REQUEST MODAL (VTR NO LOCAL SOLICITANDO APOIO) -->
+    <div id="support-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-life-ring text-amber-500"></i>
+                    <span>Solicitar Apoio no Local</span>
+                </h3>
+                <button type="button" onclick="closeSupportModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="form-support" onsubmit="handleCreateSupportRequest(event)" class="space-y-3.5">
+                <input type="hidden" id="support-occ-id">
+                <input type="hidden" id="support-vtr-id">
+                <div id="support-occ-summary" class="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300"></div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tipo de Apoio Necessário</label>
+                    <select id="support-type" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none">
+                        <option value="USA (Suporte Avançado / UTI)">USA (Suporte Avançado / UTI)</option>
+                        <option value="USB (Suporte Básico Adicional)">USB (Suporte Básico Adicional)</option>
+                        <option value="Polícia Militar / Guarda Municipal">Polícia Militar / Guarda Municipal</option>
+                        <option value="Corpo de Bombeiros / Resgate">Corpo de Bombeiros / Resgate</option>
+                        <option value="Defesa Civil / Concessionária">Defesa Civil / Concessionária</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Observação / Motivo do Apoio</label>
+                    <textarea id="support-note" rows="2" required placeholder="Ex: Paciente instável, necessita suporte avançado ou apoio policial no local..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeSupportModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">Registrar Pedido de Apoio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- =========================================================================
          JAVASCRIPT APPLICATION LOGIC
     ========================================================================== -->
@@ -1130,7 +1293,27 @@
             FLEET: 'samu_sousa_fleet_v3',
             OCCURRENCES: 'samu_sousa_occurrences_v3',
             OPERATOR: 'samu_sousa_operator_v3',
-            THEME: 'samu_sousa_theme_v3'
+            THEME: 'samu_sousa_theme_v3',
+            MUNICIPALITIES: 'samu_sousa_municipalities_v4',
+            DESTINATIONS: 'samu_sousa_destinations_v4',
+            SYNC_CONFIG: 'samu_sousa_sync_config_v4',
+            TARM_DRAFT: 'samu_sousa_tarm_draft_v4'
+        };
+
+        const DEFAULT_DESTINATIONS = [
+            { id: 'dest-1', name: 'Hospital Regional de Sousa (HRS)', municipio: 'Sousa', type: 'Hospital Regional / Geral', active: true },
+            { id: 'dest-2', name: 'UPA 24h de Sousa', municipio: 'Sousa', type: 'UPA 24h', active: true },
+            { id: 'dest-3', name: 'Maternidade / Bloco Obstétrico HRS', municipio: 'Sousa', type: 'Maternidade', active: true },
+            { id: 'dest-4', name: 'CAPS / Rede de Atenção Psicossocial', municipio: 'Sousa', type: 'CAPS / RAPS', active: true },
+            { id: 'dest-5', name: 'Unidade Mista Local (Município Origem)', municipio: 'Sousa', type: 'Unidade Mista / PSF', active: true },
+            { id: 'dest-6', name: 'Hospital Regional de Cajazeiras (Alta Complex.)', municipio: 'Cajazeiras', type: 'Hospital Regional / Geral', active: true }
+        ];
+
+        const DEFAULT_SYNC_CONFIG = {
+            mode: 'auto',
+            endpointUrl: '',
+            roomCode: 'SAMU-SOUSA-192',
+            lastSyncAt: null
         };
 
         const DEFAULT_USERS = [
@@ -1226,24 +1409,261 @@
             }
         }
 
+        function normalizeMunicipalities(raw) {
+            const baseList = BASE_MUNICIPALITIES.map((name, idx) => ({
+                id: `mun-base-${idx + 1}`,
+                name,
+                hasDecentralizedBase: ['Sousa', 'Aparecida', 'Marizópolis', 'São José da Lagoa Tapada'].includes(name),
+                active: true
+            }));
+            if (!Array.isArray(raw) || raw.length === 0) return baseList;
+            const map = new Map();
+            baseList.forEach(m => map.set(m.name.toLowerCase(), m));
+            raw.forEach((item, i) => {
+                if (typeof item === 'string') {
+                    const key = item.trim().toLowerCase();
+                    if (key && !map.has(key)) {
+                        map.set(key, { id: `mun-imp-${i}`, name: item.trim(), hasDecentralizedBase: false, active: true });
+                    }
+                } else if (item && item.name) {
+                    const key = String(item.name).trim().toLowerCase();
+                    if (key) {
+                        map.set(key, {
+                            id: item.id || `mun-${i}`,
+                            name: String(item.name).trim(),
+                            hasDecentralizedBase: Boolean(item.hasDecentralizedBase),
+                            active: item.active !== false
+                        });
+                    }
+                }
+            });
+            return Array.from(map.values());
+        }
+
         let users = loadStorage(STORAGE_KEYS.USERS, DEFAULT_USERS);
         let fleet = loadStorage(STORAGE_KEYS.FLEET, DEFAULT_FLEET);
         let occurrences = loadStorage(STORAGE_KEYS.OCCURRENCES, []);
+        let municipalities = normalizeMunicipalities(loadStorage(STORAGE_KEYS.MUNICIPALITIES, null));
+        let destinations = loadStorage(STORAGE_KEYS.DESTINATIONS, DEFAULT_DESTINATIONS);
+        let syncConfig = Object.assign({}, DEFAULT_SYNC_CONFIG, loadStorage(STORAGE_KEYS.SYNC_CONFIG, DEFAULT_SYNC_CONFIG));
         let currentOperator = loadStorage(STORAGE_KEYS.OPERATOR, null);
 
         let selectedMedicoOccId = null;
         let activeDispatchOccId = null;
         let protocolSequence = 1;
+        let syncChannel = null;
 
-        function saveAllState() {
+        function mergeRecordsById(localArr, remoteArr) {
+            const byId = new Map();
+            (Array.isArray(localArr) ? localArr : []).forEach(item => {
+                if (item && item.id) byId.set(item.id, item);
+            });
+            (Array.isArray(remoteArr) ? remoteArr : []).forEach(item => {
+                if (item && item.id) {
+                    const existing = byId.get(item.id);
+                    const localTs = existing ? (existing.updatedAt || existing.createdAt || 0) : -1;
+                    const remoteTs = item.updatedAt || item.createdAt || 0;
+                    if (!existing || remoteTs >= localTs) {
+                        byId.set(item.id, item);
+                    }
+                }
+            });
+            return Array.from(byId.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
+
+        function saveAllState(options = {}) {
+            const skipBroadcast = Boolean(options.skipBroadcast);
+            const skipRemotePush = Boolean(options.skipRemotePush);
+
             writeRawStorage(STORAGE_KEYS.USERS, JSON.stringify(users));
             writeRawStorage(STORAGE_KEYS.FLEET, JSON.stringify(fleet));
             writeRawStorage(STORAGE_KEYS.OCCURRENCES, JSON.stringify(occurrences));
+            writeRawStorage(STORAGE_KEYS.MUNICIPALITIES, JSON.stringify(municipalities));
+            writeRawStorage(STORAGE_KEYS.DESTINATIONS, JSON.stringify(destinations));
+            writeRawStorage(STORAGE_KEYS.SYNC_CONFIG, JSON.stringify(syncConfig));
             if (currentOperator) {
                 writeRawStorage(STORAGE_KEYS.OPERATOR, JSON.stringify(currentOperator));
             } else {
                 removeRawStorage(STORAGE_KEYS.OPERATOR);
             }
+
+            if (!skipBroadcast && syncChannel) {
+                try {
+                    syncChannel.postMessage({
+                        type: 'STATE_UPDATE',
+                        roomCode: syncConfig.roomCode || 'SAMU-SOUSA-192',
+                        timestamp: Date.now(),
+                        payload: {
+                            occurrences,
+                            fleet,
+                            municipalities,
+                            destinations,
+                            users
+                        }
+                    });
+                } catch {}
+            }
+
+            if (!skipRemotePush && syncConfig.mode !== 'local' && syncConfig.endpointUrl) {
+                pushRemoteSync().catch(() => {});
+            }
+        }
+
+        async function pushRemoteSync() {
+            if (!syncConfig.endpointUrl) return;
+            const res = await fetch(syncConfig.endpointUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-SAMU-Room': syncConfig.roomCode || 'SAMU-SOUSA-192'
+                },
+                body: JSON.stringify({
+                    roomCode: syncConfig.roomCode || 'SAMU-SOUSA-192',
+                    updatedAt: Date.now(),
+                    occurrences,
+                    fleet,
+                    municipalities,
+                    destinations,
+                    users
+                })
+            });
+            if (res.ok) {
+                syncConfig.lastSyncAt = Date.now();
+                writeRawStorage(STORAGE_KEYS.SYNC_CONFIG, JSON.stringify(syncConfig));
+                updateSyncIndicator('ok');
+            }
+        }
+
+        async function pullRemoteSync() {
+            if (!syncConfig.endpointUrl || syncConfig.mode === 'local') return false;
+            const sep = syncConfig.endpointUrl.includes('?') ? '&' : '?';
+            const url = `${syncConfig.endpointUrl}${sep}room=${encodeURIComponent(syncConfig.roomCode || 'SAMU-SOUSA-192')}`;
+            const res = await fetch(url, {
+                method: 'GET',
+                headers: { 'X-SAMU-Room': syncConfig.roomCode || 'SAMU-SOUSA-192' }
+            });
+            if (!res.ok) return false;
+            const data = await res.json();
+            const remoteData = data && data.data ? data.data : data;
+            if (!remoteData) return false;
+
+            let changed = false;
+            if (Array.isArray(remoteData.occurrences)) {
+                occurrences = mergeRecordsById(occurrences, remoteData.occurrences);
+                changed = true;
+            }
+            if (Array.isArray(remoteData.fleet) && remoteData.fleet.length > 0) {
+                fleet = mergeRecordsById(fleet, remoteData.fleet);
+                changed = true;
+            }
+            if (Array.isArray(remoteData.destinations) && remoteData.destinations.length > 0) {
+                destinations = mergeRecordsById(destinations, remoteData.destinations);
+                changed = true;
+            }
+            if (Array.isArray(remoteData.municipalities) && remoteData.municipalities.length > 0) {
+                municipalities = normalizeMunicipalities(remoteData.municipalities);
+                changed = true;
+            }
+            if (changed) {
+                syncConfig.lastSyncAt = Date.now();
+                saveAllState({ skipBroadcast: true, skipRemotePush: true });
+                renderAll();
+            }
+            return changed;
+        }
+
+        function updateSyncIndicator(state = 'ok') {
+            const icon = document.getElementById('sync-status-icon');
+            const label = document.getElementById('sync-status-label');
+            const info = document.getElementById('sync-last-info');
+            if (info) {
+                info.textContent = syncConfig.lastSyncAt
+                    ? `Última sincronização: ${new Date(syncConfig.lastSyncAt).toLocaleTimeString('pt-BR')} • Sala ${syncConfig.roomCode || 'SAMU-SOUSA-192'}`
+                    : `Canal ativo (${syncConfig.endpointUrl ? 'API + Canal' : 'Canal local / mesmo navegador'}) • Sala ${syncConfig.roomCode || 'SAMU-SOUSA-192'}`;
+            }
+            if (!icon || !label) return;
+            if (state === 'syncing') {
+                icon.className = 'fa-solid fa-arrows-rotate fa-spin text-amber-500';
+                label.textContent = 'Sincronizando...';
+            } else if (state === 'offline') {
+                icon.className = 'fa-solid fa-triangle-exclamation text-amber-500';
+                label.textContent = syncConfig.endpointUrl ? 'Offline API' : 'Canal Local';
+            } else {
+                icon.className = 'fa-solid fa-cloud-check text-emerald-600 dark:text-emerald-400';
+                label.textContent = syncConfig.endpointUrl ? 'Sync Nuvem' : 'Sync Ativa';
+            }
+        }
+
+        async function forceSyncNow() {
+            updateSyncIndicator('syncing');
+            try {
+                if (syncConfig.endpointUrl && syncConfig.mode !== 'local') {
+                    await pullRemoteSync();
+                    await pushRemoteSync();
+                    showToast('Sincronização Concluída', 'Dados atualizados entre TARM, Médico e Rádio Operador.', 'green');
+                } else {
+                    saveAllState({ skipRemotePush: true });
+                    updateSyncIndicator('ok');
+                    showToast('Canal Sincronizado', 'Estado local e canal entre abas atualizado. Configure uma URL na aba Sincronização (ADM) para conectar aparelhos externos.', 'blue');
+                }
+            } catch {
+                updateSyncIndicator('offline');
+                showToast('Aviso de Sincronização', 'Não foi possível alcançar a URL externa; dados salvos localmente.', 'orange');
+            }
+            renderAll();
+        }
+
+        function setupSyncLayer() {
+            if ('BroadcastChannel' in window) {
+                try {
+                    syncChannel = new BroadcastChannel('samu_sousa_192_sync_channel');
+                    syncChannel.onmessage = (event) => {
+                        const msg = event.data;
+                        if (!msg || msg.type !== 'STATE_UPDATE') return;
+                        if (msg.roomCode && syncConfig.roomCode && msg.roomCode !== syncConfig.roomCode) return;
+                        if (msg.payload) {
+                            if (Array.isArray(msg.payload.occurrences)) {
+                                occurrences = mergeRecordsById(occurrences, msg.payload.occurrences);
+                            }
+                            if (Array.isArray(msg.payload.fleet) && msg.payload.fleet.length > 0) {
+                                fleet = mergeRecordsById(fleet, msg.payload.fleet);
+                            }
+                            if (Array.isArray(msg.payload.municipalities) && msg.payload.municipalities.length > 0) {
+                                municipalities = normalizeMunicipalities(msg.payload.municipalities);
+                            }
+                            if (Array.isArray(msg.payload.destinations) && msg.payload.destinations.length > 0) {
+                                destinations = mergeRecordsById(destinations, msg.payload.destinations);
+                            }
+                            syncConfig.lastSyncAt = Date.now();
+                            writeRawStorage(STORAGE_KEYS.OCCURRENCES, JSON.stringify(occurrences));
+                            writeRawStorage(STORAGE_KEYS.FLEET, JSON.stringify(fleet));
+                            writeRawStorage(STORAGE_KEYS.MUNICIPALITIES, JSON.stringify(municipalities));
+                            writeRawStorage(STORAGE_KEYS.DESTINATIONS, JSON.stringify(destinations));
+                            updateSyncIndicator('ok');
+                            renderAll();
+                        }
+                    };
+                } catch {}
+            }
+
+            window.addEventListener('storage', (e) => {
+                if (!e.key) return;
+                if ([STORAGE_KEYS.OCCURRENCES, STORAGE_KEYS.FLEET, STORAGE_KEYS.MUNICIPALITIES, STORAGE_KEYS.DESTINATIONS].includes(e.key)) {
+                    occurrences = loadStorage(STORAGE_KEYS.OCCURRENCES, occurrences);
+                    fleet = loadStorage(STORAGE_KEYS.FLEET, fleet);
+                    municipalities = normalizeMunicipalities(loadStorage(STORAGE_KEYS.MUNICIPALITIES, municipalities));
+                    destinations = loadStorage(STORAGE_KEYS.DESTINATIONS, destinations);
+                    syncConfig.lastSyncAt = Date.now();
+                    updateSyncIndicator('ok');
+                    renderAll();
+                }
+            });
+
+            setInterval(() => {
+                if (syncConfig.endpointUrl && syncConfig.mode !== 'local') {
+                    pullRemoteSync().catch(() => {});
+                }
+            }, 6000);
         }
 
         /* ---------------- THEME (NIGHT / LIGHT MODE) ---------------- */
@@ -1653,9 +2073,10 @@
                 responseSeconds: null
             };
 
+            newOcc.updatedAt = newOcc.createdAt;
             occurrences.unshift(newOcc);
             saveAllState();
-            document.getElementById('form-tarm').reset();
+            clearTarmDraft(false);
             playTone('new_call');
             showToast('Ocorrência Registrada', `Protocolo ${occId} (${newOcc.municipio}) enviado para Regulação Médica.`, 'orange');
             renderAll();
@@ -1744,6 +2165,7 @@
                 showToast('Regulação Validada', `${occ.id} (${occ.risco.toUpperCase()}) enviado para o Rádio Operador.`, 'green');
             }
 
+            occ.updatedAt = Date.now();
             saveAllState();
             selectedMedicoOccId = null;
             document.getElementById('form-medico').classList.add('hidden');
@@ -1815,8 +2237,10 @@
             occ.dispatchedAt = Date.now();
             occ.radioOperator = `${currentOperator.name} (${currentOperator.registro})`;
 
+            occ.updatedAt = Date.now();
             veh.status = 'Despachada (QTI)';
             veh.currentOccId = occ.id;
+            veh.updatedAt = Date.now();
 
             saveAllState();
             closeDispatchModal();
@@ -1871,23 +2295,178 @@
            7. GESTÃO ADM: STAFF & BASES WITH AUTO CNES
         ===================================================================== */
         function switchAdmSubtab(subtab) {
-            const isStaff = subtab === 'staff';
-            document.getElementById('adm-staff-panel').classList.toggle('hidden', !isStaff);
-            document.getElementById('adm-bases-panel').classList.toggle('hidden', isStaff);
+            const tabs = ['staff', 'bases', 'regional', 'sync'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`adm-${t}-panel`);
+                const btn = document.getElementById(`subtab-${t}-btn`);
+                if (panel) panel.classList.toggle('hidden', t !== subtab);
+                if (btn) {
+                    btn.className = t === subtab
+                        ? 'px-4 py-2 rounded-xl bg-samu-orange text-white text-xs font-bold transition flex items-center gap-2'
+                        : 'px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center gap-2';
+                }
+            });
+            if (subtab === 'bases' && !document.getElementById('base-edit-id').value) {
+                document.getElementById('base-cnes').value = generateUniqueCnes();
+            }
+            if (subtab === 'regional') {
+                renderAdmRegionalPanels();
+            }
+            if (subtab === 'sync') {
+                populateSyncForm();
+            }
+        }
 
-            const staffBtn = document.getElementById('subtab-staff-btn');
-            const basesBtn = document.getElementById('subtab-bases-btn');
-
-            if (isStaff) {
-                staffBtn.className = 'px-4 py-2 rounded-xl bg-samu-orange text-white text-xs font-bold transition flex items-center gap-2';
-                basesBtn.className = 'px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center gap-2';
-            } else {
-                basesBtn.className = 'px-4 py-2 rounded-xl bg-samu-orange text-white text-xs font-bold transition flex items-center gap-2';
-                staffBtn.className = 'px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center gap-2';
-                if (!document.getElementById('base-edit-id').value) {
-                    document.getElementById('base-cnes').value = generateUniqueCnes();
+        function clearTarmDraft(askConfirm = true) {
+            if (askConfirm) {
+                const hasData = ['tarm-telefone', 'tarm-nome', 'tarm-idade', 'tarm-endereco', 'tarm-referencia', 'tarm-queixa']
+                    .some(id => {
+                        const el = document.getElementById(id);
+                        return el && el.value.trim() !== '';
+                    });
+                if (hasData && !confirm('Deseja limpar os dados preenchidos deste rascunho de ocorrência?')) {
+                    return;
                 }
             }
+            const form = document.getElementById('form-tarm');
+            if (form) form.reset();
+            removeRawStorage(STORAGE_KEYS.TARM_DRAFT);
+            renderMunicipalitySelect();
+            if (askConfirm) {
+                playTone('confirm');
+                showToast('Rascunho Limpo', 'Campos da ocorrência atual limpos sem alterar registros salvos.', 'blue');
+            }
+        }
+
+        function handleAddMunicipality(e) {
+            e.preventDefault();
+            const input = document.getElementById('adm-mun-name');
+            const name = input.value.trim();
+            if (!name) return;
+            const hasDesc = document.getElementById('adm-mun-descentralizada').checked;
+            const exists = municipalities.find(m => m.name.toLowerCase() === name.toLowerCase());
+            if (exists) {
+                exists.active = true;
+                exists.hasDecentralizedBase = exists.hasDecentralizedBase || hasDesc;
+                showToast('Município Ativado', `${exists.name} já constava na lista e foi ativado.`, 'blue');
+            } else {
+                municipalities.push({
+                    id: `mun-${Date.now()}`,
+                    name,
+                    hasDecentralizedBase: hasDesc,
+                    active: true
+                });
+                showToast('Município Adicionado', `${name} adicionado à Regional de Sousa.`, 'green');
+            }
+            input.value = '';
+            document.getElementById('adm-mun-descentralizada').checked = false;
+            saveAllState();
+            playTone('confirm');
+            renderAll();
+        }
+
+        function toggleMunicipalityActive(id) {
+            const m = municipalities.find(item => item.id === id);
+            if (!m) return;
+            m.active = !m.active;
+            saveAllState();
+            renderAll();
+        }
+
+        function handleAddDestination(e) {
+            e.preventDefault();
+            const name = document.getElementById('adm-dest-name').value.trim();
+            const municipio = document.getElementById('adm-dest-mun').value;
+            const type = document.getElementById('adm-dest-type').value;
+            if (!name) return;
+            destinations.unshift({
+                id: `dest-${Date.now()}`,
+                name,
+                municipio,
+                type,
+                active: true,
+                updatedAt: Date.now()
+            });
+            document.getElementById('form-destination').reset();
+            saveAllState();
+            playTone('confirm');
+            showToast('Local de Destino Cadastrado', `${name} disponível na Regulação Médica.`, 'green');
+            renderAll();
+        }
+
+        function toggleDestinationActive(id) {
+            const d = destinations.find(item => item.id === id);
+            if (!d) return;
+            d.active = !d.active;
+            d.updatedAt = Date.now();
+            saveAllState();
+            renderAll();
+        }
+
+        function openSupportModal(occId, vtrId = '') {
+            const occ = occurrences.find(o => o.id === occId);
+            const veh = fleet.find(v => v.id === (vtrId || (occ && occ.viaturaId)));
+            document.getElementById('support-occ-id').value = occId;
+            document.getElementById('support-vtr-id').value = veh ? veh.id : vtrId;
+            document.getElementById('support-note').value = '';
+            document.getElementById('support-occ-summary').innerHTML = occ
+                ? `<strong>${occ.id}</strong> • ${occ.municipio} (${occ.endereco})<br>Viatura no local: <strong>${veh ? veh.name : 'Em atendimento'}</strong>`
+                : `Ocorrência: <strong>${occId}</strong>`;
+            const modal = document.getElementById('support-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSupportModal() {
+            const modal = document.getElementById('support-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleCreateSupportRequest(e) {
+            e.preventDefault();
+            const occId = document.getElementById('support-occ-id').value;
+            const vtrId = document.getElementById('support-vtr-id').value;
+            const type = document.getElementById('support-type').value;
+            const note = document.getElementById('support-note').value.trim();
+            const occ = occurrences.find(o => o.id === occId);
+            if (!occ) return;
+
+            if (!Array.isArray(occ.supportRequests)) occ.supportRequests = [];
+            const reqObj = {
+                id: `APOIO-${Date.now().toString().slice(-5)}`,
+                createdAt: Date.now(),
+                vtrId,
+                type,
+                note,
+                requestedBy: currentOperator ? `${currentOperator.name} (${currentOperator.registro})` : 'Equipe no Local'
+            };
+            occ.supportRequests.push(reqObj);
+            occ.updatedAt = Date.now();
+            saveAllState();
+            closeSupportModal();
+            playTone('new_call');
+            showToast('Apoio Solicitado', `${type} registrado para ${occ.id}.`, 'orange');
+            renderAll();
+        }
+
+        function populateSyncForm() {
+            const modeEl = document.getElementById('sync-mode');
+            const urlEl = document.getElementById('sync-endpoint-url');
+            const roomEl = document.getElementById('sync-room-code');
+            if (modeEl) modeEl.value = syncConfig.mode || 'auto';
+            if (urlEl) urlEl.value = syncConfig.endpointUrl || '';
+            if (roomEl) roomEl.value = syncConfig.roomCode || 'SAMU-SOUSA-192';
+            updateSyncIndicator('ok');
+        }
+
+        function handleSaveSyncConfig(e) {
+            e.preventDefault();
+            syncConfig.mode = document.getElementById('sync-mode').value;
+            syncConfig.endpointUrl = document.getElementById('sync-endpoint-url').value.trim();
+            syncConfig.roomCode = document.getElementById('sync-room-code').value.trim() || 'SAMU-SOUSA-192';
+            saveAllState({ skipRemotePush: true });
+            forceSyncNow();
         }
 
         function handleSaveStaff(e) {
@@ -2070,11 +2649,66 @@
         }
 
         function getAllMunicipalities() {
-            const set = new Set(BASE_MUNICIPALITIES);
+            const set = new Set();
+            municipalities.forEach(m => {
+                if (m.active !== false && m.name) set.add(m.name);
+            });
             fleet.forEach(b => {
                 if (b.municipio) set.add(b.municipio);
             });
+            if (set.size === 0) BASE_MUNICIPALITIES.forEach(n => set.add(n));
             return Array.from(set);
+        }
+
+        function renderDestinationSelect() {
+            const select = document.getElementById('med-destino');
+            if (!select) return;
+            const prev = select.value;
+            const activeDests = destinations.filter(d => d.active !== false);
+            select.innerHTML = activeDests.map(d => `<option value="${d.name}">${d.name} (${d.municipio})</option>`).join('');
+            if (prev && activeDests.some(d => d.name === prev)) select.value = prev;
+        }
+
+        function renderAdmRegionalPanels() {
+            const munList = document.getElementById('adm-municipalities-list');
+            const destMunSelect = document.getElementById('adm-dest-mun');
+            const destList = document.getElementById('adm-destinations-list');
+
+            if (munList) {
+                munList.innerHTML = municipalities.map(m => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-bold text-slate-900 dark:text-white">${m.name}</span>
+                            ${m.hasDecentralizedBase
+                                ? '<span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">Base Descentralizada</span>'
+                                : '<span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-semibold">Sem Base Desc.</span>'}
+                            ${m.active === false ? '<span class="px-2 py-0.5 rounded bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10px] font-bold">Inativo</span>' : ''}
+                        </div>
+                        <button type="button" onclick="toggleMunicipalityActive('${m.id}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-bold transition">
+                            ${m.active === false ? 'Ativar' : 'Inativar'}
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            if (destMunSelect) {
+                const allMuns = getAllMunicipalities();
+                destMunSelect.innerHTML = allMuns.map(n => `<option value="${n}">${n}</option>`).join('');
+            }
+
+            if (destList) {
+                destList.innerHTML = destinations.map(d => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs">
+                        <div>
+                            <div class="font-bold text-slate-900 dark:text-white">${d.name}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">${d.type} • ${d.municipio} • <span class="${d.active !== false ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-red-500'}">${d.active !== false ? 'Ativo' : 'Inativo'}</span></div>
+                        </div>
+                        <button type="button" onclick="toggleDestinationActive('${d.id}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-bold transition">
+                            ${d.active !== false ? 'Inativar' : 'Ativar'}
+                        </button>
+                    </div>
+                `).join('');
+            }
         }
 
         function renderMunicipalitySelect() {
@@ -2198,6 +2832,11 @@
                                 <p class="text-xs font-semibold text-slate-900 dark:text-white">${occ.nome}</p>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"><i class="fa-solid fa-location-dot text-samu-orange mr-1"></i><strong>${occ.municipio}</strong> • ${occ.endereco}</p>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"><i class="fa-solid fa-hospital text-blue-500 mr-1"></i>Destino: <span class="text-slate-800 dark:text-slate-200">${occ.destino}</span></p>
+                                ${Array.isArray(occ.supportRequests) && occ.supportRequests.length > 0 ? `
+                                    <div class="mt-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 text-[11px] text-amber-900 dark:text-amber-200">
+                                        <strong>Apoio solicitado (${occ.supportRequests.length}):</strong> ${occ.supportRequests[occ.supportRequests.length - 1].type} — ${occ.supportRequests[occ.supportRequests.length - 1].note}
+                                    </div>
+                                ` : ''}
                             </div>
 
                             <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">
@@ -2212,9 +2851,15 @@
                                             <span class="text-slate-500 dark:text-slate-400 block">Viatura Alocada:</span>
                                             <strong class="text-emerald-600 dark:text-emerald-400">${veh ? veh.name : occ.viaturaId}</strong>
                                         </div>
-                                        <button type="button" onclick="advanceVehicleMission('${occ.viaturaId}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold transition">
-                                            Avançar Etapa <i class="fa-solid fa-forward-step ml-1"></i>
-                                        </button>
+                                        <div class="flex items-center gap-1.5">
+                                            <button type="button" onclick="openSupportModal('${occ.id}', '${occ.viaturaId || ''}')" title="Solicitar apoio de outra viatura ou órgão no local" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold transition flex items-center gap-1">
+                                                <i class="fa-solid fa-life-ring"></i>
+                                                <span>Apoio</span>
+                                            </button>
+                                            <button type="button" onclick="advanceVehicleMission('${occ.viaturaId}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold transition">
+                                                Avançar Etapa <i class="fa-solid fa-forward-step ml-1"></i>
+                                            </button>
+                                        </div>
                                     </div>
                                 `}
                             </div>
@@ -2263,10 +2908,17 @@
                             ` : ''}
 
                             ${st.btn ? `
-                                <button type="button" onclick="advanceVehicleMission('${v.id}')" class="w-full py-2 px-3 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-rotate text-samu-orange"></i>
-                                    <span>${st.btn}</span>
-                                </button>
+                                <div class="flex gap-1.5">
+                                    <button type="button" onclick="advanceVehicleMission('${v.id}')" class="flex-1 py-2 px-2.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-rotate text-samu-orange"></i>
+                                        <span class="truncate">${st.btn}</span>
+                                    </button>
+                                    ${v.currentOccId ? `
+                                        <button type="button" onclick="openSupportModal('${v.currentOccId}', '${v.id}')" title="Solicitar Apoio no Local" class="py-2 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition shrink-0">
+                                            <i class="fa-solid fa-life-ring"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
                             ` : `
                                 <div class="py-1.5 text-center text-[11px] text-slate-400 font-medium">
                                     Pronta para acionamento
@@ -2435,13 +3087,16 @@
 
         function renderAll() {
             renderMunicipalitySelect();
+            renderDestinationSelect();
             renderTopStats();
             renderTarmQueue();
             renderMedicoQueue();
             renderRadioAndFleet();
             renderStaffTable();
             renderBasesManagement();
+            renderAdmRegionalPanels();
             renderIndicators();
+            updateSyncIndicator(syncConfig.lastSyncAt ? 'ok' : 'ok');
         }
 
         /* =====================================================================
@@ -2545,29 +3200,28 @@
 
         function setupPwaSupport() {
             try {
-                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><circle cx="120" cy="120" r="114" fill="#0d263d" stroke="#f59e0b" stroke-width="8"/><g fill="#dc2626" transform="translate(120,120)"><rect x="-14" y="-64" width="28" height="128" rx="6"/><rect x="-14" y="-64" width="28" height="128" rx="6" transform="rotate(60)"/><rect x="-14" y="-64" width="28" height="128" rx="6" transform="rotate(120)"/></g><text x="120" y="205" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="28">192</text></svg>`;
-                const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
-
                 const manifestObj = {
                     name: 'Central de Regulação Samu Regional Sousa-PB',
                     short_name: 'SAMU 192 Sousa',
                     description: 'Sistema de Registro de Ocorrências - Padrão e-SUS SAMU 192 / DATASUS',
-                    start_url: './',
+                    start_url: './index.html',
                     scope: './',
                     display: 'standalone',
                     orientation: 'any',
                     background_color: '#091c2e',
                     theme_color: '#0d263d',
                     icons: [
-                        { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-                        { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                        { src: './samu-logo.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                        { src: './samu-logo.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
                     ]
                 };
 
                 const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
                 const manifestUrl = URL.createObjectURL(manifestBlob);
                 const manifestLink = document.getElementById('pwa-manifest-link');
-                if (manifestLink) manifestLink.setAttribute('href', manifestUrl);
+                if (manifestLink && (window.location.protocol === 'blob:' || window.location.protocol === 'file:')) {
+                    manifestLink.setAttribute('href', manifestUrl);
+                }
 
                 if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
                     const swCode = `
@@ -2613,7 +3267,11 @@
 
         async function triggerPwaInstall() {
             if (!deferredPwaPrompt) {
-                showToast('Instalar Aplicativo', 'No navegador, use o menu do aparelho em "Adicionar à tela inicial" ou "Instalar aplicativo".', 'blue');
+                const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                const msg = isIos
+                    ? 'No iPhone/iPad (Safari), toque em Compartilhar (ícone de enviar) e depois em "Adicionar à Tela de Início".'
+                    : 'No menu do navegador (⋮), toque em "Instalar aplicativo" ou "Adicionar à tela inicial".';
+                showToast('Instalar Aplicativo', msg, 'blue');
                 return;
             }
             deferredPwaPrompt.prompt();
@@ -2636,6 +3294,8 @@
         ===================================================================== */
         window.onload = function () {
             setupPwaSupport();
+            setupSyncLayer();
+            populateSyncForm();
             const savedTheme = readRawStorage(STORAGE_KEYS.THEME) || 'dark';
             applyTheme(savedTheme);
             renderEmblems();
@@ -2648,6 +3308,9 @@
                 activateAuthenticatedSession();
             } else {
                 document.getElementById('login-screen').classList.remove('hidden');
+            }
+            if (syncConfig.endpointUrl && syncConfig.mode !== 'local') {
+                pullRemoteSync().catch(() => {});
             }
         };
     </script>
