@@ -1130,6 +1130,36 @@
                 registro: 'ADM-3783618',
                 turno: 'Administrativo / 24h',
                 active: true
+            },
+            {
+                id: 'usr-tarm-01',
+                name: 'Operador TARM 01',
+                role: 'TARM',
+                username: 'tarm',
+                password: '192',
+                registro: 'TARM-01',
+                turno: 'Plantão 12h',
+                active: true
+            },
+            {
+                id: 'usr-med-01',
+                name: 'Dr. Regulador Plantonista',
+                role: 'MEDICO',
+                username: 'medico',
+                password: '192',
+                registro: 'CRM-PB 0001',
+                turno: 'Plantão 12h',
+                active: true
+            },
+            {
+                id: 'usr-rad-01',
+                name: 'Rádio Operador Plantão',
+                role: 'RADIO',
+                username: 'radio',
+                password: '192',
+                registro: 'RAD-01',
+                turno: 'Plantão 12h',
+                active: true
             }
         ];
 
@@ -1150,9 +1180,32 @@
             'São José da Lagoa Tapada', 'Vieirópolis'
         ];
 
+        const memoryFallback = {};
+        function readRawStorage(key) {
+            try {
+                return window.readRawStorage(key);
+            } catch {
+                return Object.prototype.hasOwnProperty.call(memoryFallback, key) ? memoryFallback[key] : null;
+            }
+        }
+        function writeRawStorage(key, value) {
+            try {
+                window.localStorage.setItem(key, value);
+            } catch {
+                memoryFallback[key] = value;
+            }
+        }
+        function removeRawStorage(key) {
+            try {
+                window.localStorage.removeItem(key);
+            } catch {
+                delete memoryFallback[key];
+            }
+        }
+
         function loadStorage(key, fallback) {
             try {
-                const raw = localStorage.getItem(key);
+                const raw = readRawStorage(key);
                 if (!raw) return JSON.parse(JSON.stringify(fallback));
                 return JSON.parse(raw);
             } catch {
@@ -1170,13 +1223,13 @@
         let protocolSequence = 1;
 
         function saveAllState() {
-            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-            localStorage.setItem(STORAGE_KEYS.FLEET, JSON.stringify(fleet));
-            localStorage.setItem(STORAGE_KEYS.OCCURRENCES, JSON.stringify(occurrences));
+            writeRawStorage(STORAGE_KEYS.USERS, JSON.stringify(users));
+            writeRawStorage(STORAGE_KEYS.FLEET, JSON.stringify(fleet));
+            writeRawStorage(STORAGE_KEYS.OCCURRENCES, JSON.stringify(occurrences));
             if (currentOperator) {
-                localStorage.setItem(STORAGE_KEYS.OPERATOR, JSON.stringify(currentOperator));
+                writeRawStorage(STORAGE_KEYS.OPERATOR, JSON.stringify(currentOperator));
             } else {
-                localStorage.removeItem(STORAGE_KEYS.OPERATOR);
+                removeRawStorage(STORAGE_KEYS.OPERATOR);
             }
         }
 
@@ -1184,7 +1237,7 @@
         function applyTheme(mode) {
             const isDark = mode === 'dark';
             document.documentElement.classList.toggle('dark', isDark);
-            localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+            writeRawStorage(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
 
             document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
                 const icon = btn.querySelector('.theme-icon');
@@ -1549,6 +1602,12 @@
             if (!currentOperator) return;
 
             const motivo = document.querySelector('input[name="tarm-motivo"]:checked').value;
+            const maxSeq = occurrences.reduce((acc, item) => {
+                const match = String(item.id || '').match(/(\d+)$/);
+                const num = match ? parseInt(match[1], 10) : 0;
+                return Math.max(acc, num);
+            }, 0);
+            if (protocolSequence <= maxSeq) protocolSequence = maxSeq + 1;
             const now = new Date();
             const seq = String(protocolSequence++).padStart(4, '0');
             const occId = `SAMU-${now.getFullYear()}-${seq}`;
@@ -2470,7 +2529,7 @@
            10. INITIALIZATION
         ===================================================================== */
         window.onload = function () {
-            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+            const savedTheme = readRawStorage(STORAGE_KEYS.THEME) || 'dark';
             applyTheme(savedTheme);
             renderEmblems();
             document.getElementById('base-cnes').value = generateUniqueCnes();
